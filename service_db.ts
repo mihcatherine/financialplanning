@@ -1,4 +1,4 @@
-import { ID, Permission, Query, Role, type Row } from "appwrite";
+import { ID, Permission, Query, Role } from "appwrite";
 import { tables, DB_ID, TABLES } from "./lib_appwrite";
 
 function permissionsForUser(userId: string) {
@@ -9,11 +9,11 @@ function permissionsForUser(userId: string) {
   ];
 }
 
-export async function listUserRows<T extends Row>(
+export async function listUserRows<T = any>(
   tableId: string,
   userId: string
 ): Promise<T[]> {
-  const res = await tables.listRows<T>({
+  const res = await tables.listRows({
     databaseId: DB_ID,
     tableId,
     queries: [
@@ -22,14 +22,14 @@ export async function listUserRows<T extends Row>(
     ],
   });
 
-  return res.rows;
+  return res.rows as T[];
 }
 
-export async function listRowsByUser<T extends Row>(
+export async function listRowsByUser<T = any>(
   tableId: string,
   userId: string
 ): Promise<T[]> {
-  const res = await tables.listRows<T>({
+  const res = await tables.listRows({
     databaseId: DB_ID,
     tableId,
     queries: [
@@ -38,7 +38,7 @@ export async function listRowsByUser<T extends Row>(
     ],
   });
 
-  return res.rows;
+  return res.rows as T[];
 }
 
 export async function createUserRow<T extends Record<string, unknown>>(
