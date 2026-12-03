@@ -1,4 +1,4 @@
-import type { Card, Goal, Investment, Settings, Transaction } from "./types";
+import type { Card, Goal, Investment, Settings, Transaction } from "./domain_types";
 import { isSameMonth } from "./lib_format";
 
 export function monthlyTransactions(tx: Transaction[], year: number, month: number) {
