@@ -14,10 +14,14 @@ export default function Recurring({ items, onAdd }: Props) {
   const [error, setError] = useState("");
 
   const [form, setForm] = useState<Partial<RecurringExpense>>({
-    type: "Fixa",
-    frequency: "Mensal",
-    active: true,
+    name: "",
     amount: 0,
+    category: "Contas",
+    account: "",
+    frequency: "Mensal",
+    nextDate: "",
+    active: true,
+    type: "Fixa",
   });
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -34,6 +38,16 @@ export default function Recurring({ items, onAdd }: Props) {
       return;
     }
 
+    if (!form.account?.trim()) {
+      setError("Informe a conta vinculada.");
+      return;
+    }
+
+    if (!form.nextDate) {
+      setError("Informe a data do próximo vencimento.");
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -41,27 +55,33 @@ export default function Recurring({ items, onAdd }: Props) {
         name: form.name.trim(),
         amount: Number(form.amount),
         category: form.category?.trim() || "Contas",
-        type: form.type || "Fixa",
+        account: form.account.trim(),
         frequency: form.frequency || "Mensal",
-        dueDay: form.dueDay
-          ? Number(form.dueDay)
-          : undefined,
+        nextDate: new Date(
+          `${form.nextDate.slice(0, 10)}T12:00:00`
+        ).toISOString(),
+        type: "Fixa",
         active: true,
       });
 
       setForm({
-        type: "Fixa",
-        frequency: "Mensal",
-        active: true,
+        name: "",
         amount: 0,
+        category: "Contas",
+        account: "",
+        frequency: "Mensal",
+        nextDate: "",
+        active: true,
+        type: "Fixa",
       });
 
       setOpen(false);
     } catch (err) {
-      console.error("Erro ao salvar despesa fixa:", err);
+      console.error("Erro ao salvar despesa:", err);
+
       setError(
         err instanceof Error
-          ? `Não foi possível salvar: ${err.message}`
+          ? err.message
           : "Não foi possível salvar a despesa."
       );
     } finally {
@@ -74,13 +94,18 @@ export default function Recurring({ items, onAdd }: Props) {
       <header className="page-head">
         <div>
           <h1>despesas fixas</h1>
-          <p>compromissos recorrentes considerados no planejamento.</p>
+          <p>
+            compromissos recorrentes considerados no planejamento.
+          </p>
         </div>
 
-        <button className="primary" onClick={() => {
-          setError("");
-          setOpen(true);
-        }}>
+        <button
+          className="primary"
+          onClick={() => {
+            setError("");
+            setOpen(true);
+          }}
+        >
           + nova despesa
         </button>
       </header>
@@ -92,25 +117,33 @@ export default function Recurring({ items, onAdd }: Props) {
               <th>despesa</th>
               <th>valor</th>
               <th>categoria</th>
-              <th>tipo</th>
+              <th>conta</th>
               <th>frequência</th>
-              <th>status</th>
+              <th>vencimento</th>
             </tr>
           </thead>
+
           <tbody>
             {items.map((item) => (
               <tr key={item.id}>
                 <td>{item.name}</td>
                 <td>{brl(item.amount)}</td>
                 <td>{item.category}</td>
-                <td>{item.type}</td>
+                <td>{item.account}</td>
                 <td>{item.frequency}</td>
-                <td>{item.active ? "ativa" : "inativa"}</td>
+                <td>
+                  {item.nextDate
+                    ? new Date(item.nextDate).toLocaleDateString("pt-BR")
+                    : "—"}
+                </td>
               </tr>
             ))}
+
             {items.length === 0 && (
               <tr>
-                <td colSpan={6}>nenhuma despesa cadastrada.</td>
+                <td colSpan={6}>
+                  nenhuma despesa cadastrada.
+                </td>
               </tr>
             )}
           </tbody>
@@ -122,16 +155,30 @@ export default function Recurring({ items, onAdd }: Props) {
           <div className="modal">
             <div className="modal-head">
               <h2>nova despesa</h2>
-              <button type="button" onClick={() => setOpen(false)}>×</button>
+
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+              >
+                ×
+              </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="form-grid">
+            <form
+              onSubmit={handleSubmit}
+              className="form-grid"
+            >
               <label>
-                nome
+                nome da despesa
                 <input
                   required
                   value={form.name ?? ""}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      name: e.target.value,
+                    })
+                  }
                 />
               </label>
 
@@ -143,7 +190,12 @@ export default function Recurring({ items, onAdd }: Props) {
                   min="0.01"
                   step="0.01"
                   value={form.amount ?? ""}
-                  onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      amount: Number(e.target.value),
+                    })
+                  }
                 />
               </label>
 
@@ -151,60 +203,67 @@ export default function Recurring({ items, onAdd }: Props) {
                 categoria
                 <input
                   value={form.category ?? ""}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      category: e.target.value,
+                    })
+                  }
                 />
               </label>
 
               <label>
-                tipo
-                <select
-                  value={form.type ?? "Fixa"}
-                  onChange={(e) => setForm({
-                    ...form,
-                    type: e.target.value as RecurringExpense["type"],
-                  })}
-                >
-                  <option value="Fixa">Fixa</option>
-                  <option value="Variável">Variável</option>
-                  <option value="Parcelada">Parcelada</option>
-                  <option value="Recorrente">Recorrente</option>
-                </select>
+                conta vinculada
+                <input
+                  required
+                  value={form.account ?? ""}
+                  placeholder="Ex.: Nubank"
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      account: e.target.value,
+                    })
+                  }
+                />
               </label>
 
               <label>
                 frequência
                 <select
                   value={form.frequency ?? "Mensal"}
-                  onChange={(e) => setForm({
-                    ...form,
-                    frequency: e.target.value as RecurringExpense["frequency"],
-                  })}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      frequency: e.target.value as RecurringExpense["frequency"],
+                    })
+                  }
                 >
                   <option value="Mensal">Mensal</option>
                   <option value="Semanal">Semanal</option>
-                  <option value="Quinzenal">Quinzenal</option>
                   <option value="Anual">Anual</option>
-                  <option value="Único">Único</option>
                 </select>
               </label>
 
               <label>
-                dia de vencimento
+                próximo vencimento
                 <input
-                  type="number"
-                  min="1"
-                  max="31"
-                  value={form.dueDay ?? ""}
-                  onChange={(e) => setForm({
-                    ...form,
-                    dueDay: e.target.value ? Number(e.target.value) : undefined,
-                  })}
+                  required
+                  type="date"
+                  value={form.nextDate?.slice(0, 10) ?? ""}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      nextDate: e.target.value,
+                    })
+                  }
                 />
               </label>
 
               {error && (
                 <div className="span2" role="alert">
-                  <p style={{ color: "#c0392b" }}>{error}</p>
+                  <p style={{ color: "#c0392b" }}>
+                    {error}
+                  </p>
                 </div>
               )}
 
@@ -217,7 +276,12 @@ export default function Recurring({ items, onAdd }: Props) {
                 >
                   cancelar
                 </button>
-                <button type="submit" className="primary" disabled={saving}>
+
+                <button
+                  type="submit"
+                  className="primary"
+                  disabled={saving}
+                >
                   {saving ? "salvando..." : "salvar"}
                 </button>
               </div>
