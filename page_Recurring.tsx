@@ -1,40 +1,75 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import type { RecurringExpense } from "./domain_types";
 import { brl } from "./lib_format";
 
-interface RecurringProps {
+type Props = {
   items: RecurringExpense[];
-  onAdd: (x: RecurringExpense) => Promise<void>;
-}
+  onAdd: (item: RecurringExpense) => Promise<void>;
+};
 
-export default function Recurring({
-  items,
-  onAdd,
-}: RecurringProps) {
+export default function Recurring({ items, onAdd }: Props) {
   const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  const [f, setF] = useState<Partial<RecurringExpense>>({
-    type: "Recorrente",
+  const [form, setForm] = useState<Partial<RecurringExpense>>({
+    type: "Fixa",
     frequency: "Mensal",
     active: true,
     amount: 0,
   });
 
-  const add = async (e: FormEvent) => {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setError("");
 
-    await onAdd({
-      name: f.name || "Despesa",
-      amount: Number(f.amount || 0),
-      category: f.category || "Contas",
-      type: f.type || "Recorrente",
-      frequency: f.frequency || "Mensal",
-      dueDay: f.dueDay ? Number(f.dueDay) : undefined,
-      active: !!f.active,
-    });
+    if (!form.name?.trim()) {
+      setError("Informe o nome da despesa.");
+      return;
+    }
 
-    setOpen(false);
-  };
+    if (!form.amount || form.amount <= 0) {
+      setError("Informe um valor maior que zero.");
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      await onAdd({
+        name: form.name.trim(),
+        amount: Number(form.amount),
+        category: form.category?.trim() || "Contas",
+        type: form.type || "Fixa",
+        frequency: form.frequency || "Mensal",
+        dueDay: form.dueDay
+          ? Number(form.dueDay)
+          : undefined,
+        active: true,
+      });
+
+      setForm({
+        type: "Fixa",
+        frequency: "Mensal",
+        active: true,
+        amount: 0,
+      });
+
+      setOpen(false);
+    } catch (err) {
+      console.error("Erro ao salvar despesa fixa:", err);
+
+      const message =
+        err instanceof Error
+          ? err.message
+          : String(err);
+
+      setError(`Não foi possível salvar: ${message}`);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <div>
@@ -48,7 +83,10 @@ export default function Recurring({
 
         <button
           className="primary"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setError("");
+            setOpen(true);
+          }}
         >
           + nova despesa
         </button>
@@ -68,16 +106,26 @@ export default function Recurring({
           </thead>
 
           <tbody>
-            {items.map((x) => (
-              <tr key={x.id}>
-                <td>{x.name}</td>
-                <td>{brl(x.amount)}</td>
-                <td>{x.category}</td>
-                <td>{x.type}</td>
-                <td>{x.frequency}</td>
-                <td>{x.active ? "ativa" : "inativa"}</td>
+            {items.map((item) => (
+              <tr key={item.id}>
+                <td>{item.name}</td>
+                <td>{brl(item.amount)}</td>
+                <td>{item.category}</td>
+                <td>{item.type}</td>
+                <td>{item.frequency}</td>
+                <td>
+                  {item.active ? "ativa" : "inativa"}
+                </td>
               </tr>
             ))}
+
+            {items.length === 0 && (
+              <tr>
+                <td colSpan={6}>
+                  nenhuma despesa cadastrada.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </section>
@@ -96,15 +144,18 @@ export default function Recurring({
               </button>
             </div>
 
-            <form onSubmit={add} className="form-grid">
+            <form
+              onSubmit={handleSubmit}
+              className="form-grid"
+            >
               <label>
                 nome
                 <input
                   required
-                  value={f.name ?? ""}
+                  value={form.name ?? ""}
                   onChange={(e) =>
-                    setF({
-                      ...f,
+                    setForm({
+                      ...form,
                       name: e.target.value,
                     })
                   }
@@ -114,12 +165,14 @@ export default function Recurring({
               <label>
                 valor
                 <input
+                  required
                   type="number"
+                  min="0.01"
                   step="0.01"
-                  value={f.amount ?? ""}
+                  value={form.amount ?? ""}
                   onChange={(e) =>
-                    setF({
-                      ...f,
+                    setForm({
+                      ...form,
                       amount: Number(e.target.value),
                     })
                   }
@@ -129,10 +182,10 @@ export default function Recurring({
               <label>
                 categoria
                 <input
-                  value={f.category ?? ""}
+                  value={form.category ?? ""}
                   onChange={(e) =>
-                    setF({
-                      ...f,
+                    setForm({
+                      ...form,
                       category: e.target.value,
                     })
                   }
@@ -142,11 +195,11 @@ export default function Recurring({
               <label>
                 tipo
                 <select
-                  value={f.type ?? "Recorrente"}
+                  value={form.type ?? "Fixa"}
                   onChange={(e) =>
-                    setF({
-                      ...f,
-                      type: e.target.value as RecurringExpense["type"],
+                    setForm({
+                      ...form,
+                      type: e.target.value,
                     })
                   }
                 >
@@ -160,12 +213,11 @@ export default function Recurring({
               <label>
                 frequência
                 <select
-                  value={f.frequency ?? "Mensal"}
+                  value={form.frequency ?? "Mensal"}
                   onChange={(e) =>
-                    setF({
-                      ...f,
-                      frequency:
-                        e.target.value as RecurringExpense["frequency"],
+                    setForm({
+                      ...form,
+                      frequency: e.target.value,
                     })
                   }
                 >
@@ -183,10 +235,10 @@ export default function Recurring({
                   type="number"
                   min="1"
                   max="31"
-                  value={f.dueDay ?? ""}
+                  value={form.dueDay ?? ""}
                   onChange={(e) =>
-                    setF({
-                      ...f,
+                    setForm({
+                      ...form,
                       dueDay: e.target.value
                         ? Number(e.target.value)
                         : undefined,
@@ -195,17 +247,30 @@ export default function Recurring({
                 />
               </label>
 
+              {error && (
+                <div className="span2" role="alert">
+                  <p style={{ color: "#c0392b" }}>
+                    {error}
+                  </p>
+                </div>
+              )}
+
               <div className="modal-actions span2">
                 <button
                   type="button"
                   className="secondary"
+                  disabled={saving}
                   onClick={() => setOpen(false)}
                 >
                   cancelar
                 </button>
 
-                <button type="submit" className="primary">
-                  salvar
+                <button
+                  type="submit"
+                  className="primary"
+                  disabled={saving}
+                >
+                  {saving ? "salvando..." : "salvar"}
                 </button>
               </div>
             </form>
