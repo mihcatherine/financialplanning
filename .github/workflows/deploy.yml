@@ -27,10 +27,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install
 
       - name: Build
         run: npm run build
@@ -38,7 +37,6 @@ jobs:
           VITE_APPWRITE_ENDPOINT: https://nyc.cloud.appwrite.io/v1
           VITE_APPWRITE_PROJECT_ID: 6b01e299000b19ac36ce
           VITE_APPWRITE_DATABASE_ID: 6b11955c003c464992ec
-
           VITE_APPWRITE_TABLE_SETTINGS: user_settings
           VITE_APPWRITE_TABLE_ACCOUNTS: accounts
           VITE_APPWRITE_TABLE_CARDS: cards
