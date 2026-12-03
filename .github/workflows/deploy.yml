@@ -1,0 +1,62 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_APPWRITE_ENDPOINT: https://nyc.cloud.appwrite.io/v1
+          VITE_APPWRITE_PROJECT_ID: 6b01e299000b19ac36ce
+          VITE_APPWRITE_DATABASE_ID: 6b11955c003c464992ec
+
+          VITE_APPWRITE_TABLE_SETTINGS: user_settings
+          VITE_APPWRITE_TABLE_ACCOUNTS: accounts
+          VITE_APPWRITE_TABLE_CARDS: cards
+          VITE_APPWRITE_TABLE_CATEGORIES: categories
+          VITE_APPWRITE_TABLE_TRANSACTIONS: transactions
+          VITE_APPWRITE_TABLE_INSTALLMENTS: installments
+          VITE_APPWRITE_TABLE_RECURRING: recurring_expenses
+          VITE_APPWRITE_TABLE_INVESTMENTS: investments
+          VITE_APPWRITE_TABLE_INVESTMENT_TX: investment_transactions
+          VITE_APPWRITE_TABLE_GOALS: goals
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+      - name: Deploy
+        uses: actions/deploy-pages@v4
