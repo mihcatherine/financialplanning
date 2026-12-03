@@ -1,0 +1,7 @@
+{
+  "$schema": "https://appwrite.io/schemas/appwrite.json",
+  "projectId": "REPLACE_WITH_PROJECT_ID",
+  "projectName": "Organização Financeira",
+  "functions": [],
+  "databases": []
+}
