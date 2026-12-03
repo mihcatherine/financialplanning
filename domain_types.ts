@@ -7,6 +7,7 @@ export type PaymentMethod =
   | "Dinheiro" | "Transferência";
 
 export interface Settings {
+  id?: string;
   salaryGross: number;
   inssPct: number;
   payrollOtherDiscounts: number;
