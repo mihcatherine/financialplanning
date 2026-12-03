@@ -1,10 +1,17 @@
 export type TransactionType =
-  | "Entrada" | "Saída" | "Investimento" | "Transferência"
+  | "Entrada"
+  | "Saída"
+  | "Investimento"
+  | "Transferência"
   | "Pagamento de cartão";
 
 export type PaymentMethod =
-  | "Cartão de crédito" | "Débito" | "Pix" | "Boleto"
-  | "Dinheiro" | "Transferência";
+  | "Cartão de crédito"
+  | "Débito"
+  | "Pix"
+  | "Boleto"
+  | "Dinheiro"
+  | "Transferência";
 
 export interface Settings {
   id?: string;
@@ -75,8 +82,10 @@ export interface RecurringExpense {
   amount: number;
   category: string;
   type: "Fixa" | "Variável" | "Parcelada" | "Recorrente";
-  frequency: "Mensal" | "Semanal" | "Quinzenal" | "Anual" | "Único";
+  frequency: "Mensal" | "Semanal" | "Anual";
   dueDay?: number;
+  account: string;
+  nextDate: string;
   active: boolean;
   notes?: string;
 }
