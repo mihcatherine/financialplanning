@@ -59,13 +59,11 @@ export default function Recurring({ items, onAdd }: Props) {
       setOpen(false);
     } catch (err) {
       console.error("Erro ao salvar despesa fixa:", err);
-
-      const message =
+      setError(
         err instanceof Error
-          ? err.message
-          : String(err);
-
-      setError(`Não foi possível salvar: ${message}`);
+          ? `Não foi possível salvar: ${err.message}`
+          : "Não foi possível salvar a despesa."
+      );
     } finally {
       setSaving(false);
     }
@@ -76,18 +74,13 @@ export default function Recurring({ items, onAdd }: Props) {
       <header className="page-head">
         <div>
           <h1>despesas fixas</h1>
-          <p>
-            compromissos recorrentes considerados no planejamento.
-          </p>
+          <p>compromissos recorrentes considerados no planejamento.</p>
         </div>
 
-        <button
-          className="primary"
-          onClick={() => {
-            setError("");
-            setOpen(true);
-          }}
-        >
+        <button className="primary" onClick={() => {
+          setError("");
+          setOpen(true);
+        }}>
           + nova despesa
         </button>
       </header>
@@ -104,7 +97,6 @@ export default function Recurring({ items, onAdd }: Props) {
               <th>status</th>
             </tr>
           </thead>
-
           <tbody>
             {items.map((item) => (
               <tr key={item.id}>
@@ -113,17 +105,12 @@ export default function Recurring({ items, onAdd }: Props) {
                 <td>{item.category}</td>
                 <td>{item.type}</td>
                 <td>{item.frequency}</td>
-                <td>
-                  {item.active ? "ativa" : "inativa"}
-                </td>
+                <td>{item.active ? "ativa" : "inativa"}</td>
               </tr>
             ))}
-
             {items.length === 0 && (
               <tr>
-                <td colSpan={6}>
-                  nenhuma despesa cadastrada.
-                </td>
+                <td colSpan={6}>nenhuma despesa cadastrada.</td>
               </tr>
             )}
           </tbody>
@@ -135,30 +122,16 @@ export default function Recurring({ items, onAdd }: Props) {
           <div className="modal">
             <div className="modal-head">
               <h2>nova despesa</h2>
-
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-              >
-                ×
-              </button>
+              <button type="button" onClick={() => setOpen(false)}>×</button>
             </div>
 
-            <form
-              onSubmit={handleSubmit}
-              className="form-grid"
-            >
+            <form onSubmit={handleSubmit} className="form-grid">
               <label>
                 nome
                 <input
                   required
                   value={form.name ?? ""}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      name: e.target.value,
-                    })
-                  }
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
               </label>
 
@@ -170,12 +143,7 @@ export default function Recurring({ items, onAdd }: Props) {
                   min="0.01"
                   step="0.01"
                   value={form.amount ?? ""}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      amount: Number(e.target.value),
-                    })
-                  }
+                  onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })}
                 />
               </label>
 
@@ -183,12 +151,7 @@ export default function Recurring({ items, onAdd }: Props) {
                 categoria
                 <input
                   value={form.category ?? ""}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      category: e.target.value,
-                    })
-                  }
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
                 />
               </label>
 
@@ -196,17 +159,15 @@ export default function Recurring({ items, onAdd }: Props) {
                 tipo
                 <select
                   value={form.type ?? "Fixa"}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      type: e.target.value,
-                    })
-                  }
+                  onChange={(e) => setForm({
+                    ...form,
+                    type: e.target.value as RecurringExpense["type"],
+                  })}
                 >
-                  <option>Fixa</option>
-                  <option>Variável</option>
-                  <option>Parcelada</option>
-                  <option>Recorrente</option>
+                  <option value="Fixa">Fixa</option>
+                  <option value="Variável">Variável</option>
+                  <option value="Parcelada">Parcelada</option>
+                  <option value="Recorrente">Recorrente</option>
                 </select>
               </label>
 
@@ -214,18 +175,16 @@ export default function Recurring({ items, onAdd }: Props) {
                 frequência
                 <select
                   value={form.frequency ?? "Mensal"}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      frequency: e.target.value,
-                    })
-                  }
+                  onChange={(e) => setForm({
+                    ...form,
+                    frequency: e.target.value as RecurringExpense["frequency"],
+                  })}
                 >
-                  <option>Mensal</option>
-                  <option>Semanal</option>
-                  <option>Quinzenal</option>
-                  <option>Anual</option>
-                  <option>Único</option>
+                  <option value="Mensal">Mensal</option>
+                  <option value="Semanal">Semanal</option>
+                  <option value="Quinzenal">Quinzenal</option>
+                  <option value="Anual">Anual</option>
+                  <option value="Único">Único</option>
                 </select>
               </label>
 
@@ -236,22 +195,16 @@ export default function Recurring({ items, onAdd }: Props) {
                   min="1"
                   max="31"
                   value={form.dueDay ?? ""}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      dueDay: e.target.value
-                        ? Number(e.target.value)
-                        : undefined,
-                    })
-                  }
+                  onChange={(e) => setForm({
+                    ...form,
+                    dueDay: e.target.value ? Number(e.target.value) : undefined,
+                  })}
                 />
               </label>
 
               {error && (
                 <div className="span2" role="alert">
-                  <p style={{ color: "#c0392b" }}>
-                    {error}
-                  </p>
+                  <p style={{ color: "#c0392b" }}>{error}</p>
                 </div>
               )}
 
@@ -264,12 +217,7 @@ export default function Recurring({ items, onAdd }: Props) {
                 >
                   cancelar
                 </button>
-
-                <button
-                  type="submit"
-                  className="primary"
-                  disabled={saving}
-                >
+                <button type="submit" className="primary" disabled={saving}>
                   {saving ? "salvando..." : "salvar"}
                 </button>
               </div>
