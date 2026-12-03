@@ -1,17 +1,19 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { brl } from "./lib_format";
 import { estimateInvestment } from "./domain_calculations";
 import type { Investment, Settings } from "./domain_types";
+
+interface InvestmentsProps {
+  items: Investment[];
+  settings: Settings;
+  onAdd: (i: Investment) => Promise<void>;
+}
 
 export default function Investments({
   items,
   settings,
   onAdd,
-}: {
-  items: Investment[];
-  settings: Settings;
-  onAdd: (i: Investment) => Promise<void>;
-}) {
+}: InvestmentsProps) {
   const [open, setOpen] = useState(false);
 
   const [f, setF] = useState<Partial<Investment>>({
@@ -22,17 +24,17 @@ export default function Investments({
     initialAmount: 0,
   });
 
-  const add = async (e: React.FormEvent) => {
+  const add = async (e: FormEvent) => {
     e.preventDefault();
 
     await onAdd({
       name: f.name || "Investimento",
       institution: f.institution || "",
       type: f.type || "Outro",
-      initialAmount: +(f.initialAmount || 0),
-      monthlyContribution: +(f.monthlyContribution || 0),
-      cdiPct: +(f.cdiPct || 0),
-      termMonths: +(f.termMonths || 12),
+      initialAmount: Number(f.initialAmount || 0),
+      monthlyContribution: Number(f.monthlyContribution || 0),
+      cdiPct: Number(f.cdiPct || 0),
+      termMonths: Number(f.termMonths || 12),
       objective: f.objective,
     });
 
@@ -56,14 +58,19 @@ export default function Investments({
         <div className="kpi">
           <span>patrimônio inicial cadastrado</span>
           <strong>
-            {brl(items.reduce((a, i) => a + i.initialAmount, 0))}
+            {brl(items.reduce((total, item) => total + item.initialAmount, 0))}
           </strong>
         </div>
 
         <div className="kpi">
           <span>aportes mensais planejados</span>
           <strong>
-            {brl(items.reduce((a, i) => a + i.monthlyContribution, 0))}
+            {brl(
+              items.reduce(
+                (total, item) => total + item.monthlyContribution,
+                0
+              )
+            )}
           </strong>
         </div>
       </div>
@@ -83,7 +90,10 @@ export default function Investments({
 
           <tbody>
             {items.map((i) => {
-              const p = estimateInvestment(i, settings.cdiAnnualPct);
+              const projection = estimateInvestment(
+                i,
+                settings.cdiAnnualPct
+              );
 
               return (
                 <tr key={i.id}>
@@ -93,7 +103,7 @@ export default function Investments({
                   <td>{brl(i.initialAmount)}</td>
                   <td>{brl(i.monthlyContribution)}</td>
                   <td>
-                    {brl(p.gross)} em {i.termMonths || 12} meses
+                    {brl(projection.gross)} em {i.termMonths || 12} meses
                   </td>
                 </tr>
               );
@@ -108,7 +118,9 @@ export default function Investments({
             <div className="modal-head">
               <h2>novo investimento</h2>
 
-              <button onClick={() => setOpen(false)}>×</button>
+              <button type="button" onClick={() => setOpen(false)}>
+                ×
+              </button>
             </div>
 
             <form onSubmit={add} className="form-grid">
@@ -161,5 +173,85 @@ export default function Investments({
                   onChange={(e) =>
                     setF({
                       ...f,
-                      initialAmount: +e.target.value,
+                      initialAmount: Number(e.target.value),
                     })
+                  }
+                />
+              </label>
+
+              <label>
+                aporte mensal
+                <input
+                  type="number"
+                  step="0.01"
+                  value={f.monthlyContribution ?? ""}
+                  onChange={(e) =>
+                    setF({
+                      ...f,
+                      monthlyContribution: Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+
+              <label>
+                % CDI
+                <input
+                  type="number"
+                  value={f.cdiPct ?? 115}
+                  onChange={(e) =>
+                    setF({
+                      ...f,
+                      cdiPct: Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+
+              <label>
+                prazo (meses)
+                <input
+                  type="number"
+                  value={f.termMonths ?? 12}
+                  onChange={(e) =>
+                    setF({
+                      ...f,
+                      termMonths: Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+
+              <label className="span2">
+                objetivo
+                <input
+                  value={f.objective ?? ""}
+                  onChange={(e) =>
+                    setF({
+                      ...f,
+                      objective: e.target.value,
+                    })
+                  }
+                />
+              </label>
+
+              <div className="modal-actions span2">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setOpen(false)}
+                >
+                  cancelar
+                </button>
+
+                <button type="submit" className="primary">
+                  salvar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
