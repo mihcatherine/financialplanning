@@ -43,7 +43,7 @@ jobs:
           VITE_APPWRITE_TABLE_CATEGORIES: categories
           VITE_APPWRITE_TABLE_TRANSACTIONS: transactions
           VITE_APPWRITE_TABLE_INSTALLMENTS: installments
-          VITE_APPWRITE_TABLE_RECURRING: recurring_expenses
+          VITE_APPWRITE_TABLE_RECURRING: recurringExpenses
           VITE_APPWRITE_TABLE_INVESTMENTS: investments
           VITE_APPWRITE_TABLE_INVESTMENT_TX: investment_transactions
           VITE_APPWRITE_TABLE_GOALS: goals
@@ -56,5 +56,15 @@ jobs:
         with:
           path: ./dist
 
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
       - name: Deploy
+        id: deployment
         uses: actions/deploy-pages@v4
